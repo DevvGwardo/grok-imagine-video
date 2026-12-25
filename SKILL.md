@@ -27,6 +27,13 @@ selects it and `ATLASCLOUD_API_KEY` is present.
 export ATLASCLOUD_API_KEY="your-api-key-here"
 ```
 
+Use MartLLM only when the user explicitly selects it and `MARTLLM_API_KEY` is
+present.
+
+```bash
+export MARTLLM_API_KEY="your-api-key-here"
+```
+
 ## Capabilities
 
 - **Text-to-image**: Generate images from text descriptions (up to 10 variations)
@@ -64,6 +71,36 @@ Atlas image and video generation are asynchronous. A generation POST must be
 sent exactly once; never retry it after a timeout or ambiguous response. Poll
 only `GET /api/v1/model/prediction/{request_id}` with a bounded timeout. Stop on
 `failed`/`canceled`, and read final media URLs from `outputs`.
+
+## Optional MartLLM Backend
+
+Before using MartLLM, confirm the Grok Imagine model and its parameters with
+`GET https://api.martllm.com/v1/models/<id>`. Do not guess model IDs or
+parameters.
+
+```bash
+python3 - << 'EOF'
+import os
+import sys
+sys.path.insert(0, 'scripts')
+from martllm_grok import MartLLMGrokClient
+
+client = MartLLMGrokClient(os.environ["MARTLLM_API_KEY"])
+job = client.text_to_video(
+    "A beautiful sunset over the ocean",
+    duration=10,
+    resolution="480p",
+)
+final = client.wait_for_completion(job["request_id"], timeout=600)
+client.download_output(final, "video_output.mp4")
+EOF
+```
+
+MartLLM images answer in the same reply (`data[].url`); videos are jobs. A
+generation POST must be sent exactly once; never retry it after a timeout or
+ambiguous response. Poll only `GET /v1/video/generations/{id}` with a bounded
+timeout. Stop on `failed`/`canceled`/`expired`, and download from `results`
+with the same key.
 
 ## Workflow
 
@@ -207,6 +244,7 @@ Common errors and responses:
 
 - **Unauthorized / API key not set**: → Get your key from https://console.x.ai/ and set `export XAI_API_KEY="your-key"` - See README.md for details
 - **Atlas key not set**: Use the xAI default, or set `ATLASCLOUD_API_KEY` before explicitly selecting Atlas Cloud
+- **MartLLM key not set**: Use the xAI default, or set `MARTLLM_API_KEY` before explicitly selecting MartLLM
 - **Rate limit**: "Too many requests" → Wait and retry
 - **Content policy**: "Prompt violates content policies" → Rephrase prompt
 - **Timeout**: Job took too long → Reduce duration or complexity

@@ -13,7 +13,8 @@ A community Python client and [OpenClaw](https://docs.openclaw.ai) skill for [xA
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Creative paths](#five-creative-paths) · [Usage](#usage) · [OpenClaw setup](#openclaw-skill-installation) · [MIT license](LICENSE)
 
 xAI remains the default backend. An optional Atlas Cloud client is also included
-for the same Grok Imagine workflows when `ATLASCLOUD_API_KEY` is configured.
+for the same Grok Imagine workflows when `ATLASCLOUD_API_KEY` is configured, and
+an optional MartLLM client when `MARTLLM_API_KEY` is configured.
 
 ## Features
 
@@ -118,6 +119,37 @@ The Atlas client supports text-to-image, image editing, text-to-video,
 image-to-video, and video editing. It never retries generation POSTs; only the
 prediction GET is repeated with a bounded timeout.
 
+### Optional MartLLM backend
+
+[MartLLM](https://martllm.com/?ref=agent:grok-imagine-video) sells the same Grok
+Imagine models behind one key. Images answer in the same reply; videos are
+asynchronous jobs. Check the current model IDs and their parameters with
+`GET https://api.martllm.com/v1/models/<id>` before overriding a model, then
+submit each generation request only once.
+
+```bash
+export MARTLLM_API_KEY="your-key-here"
+```
+
+```python
+import os
+
+from scripts.martllm_grok import MartLLMGrokClient
+
+martllm = MartLLMGrokClient(os.environ["MARTLLM_API_KEY"])
+job = martllm.text_to_video(
+    "A golden retriever running through a sunny meadow",
+    duration=10,
+)
+final = martllm.wait_for_completion(job["request_id"])
+martllm.download_output(final, "output.mp4")
+```
+
+The MartLLM client supports text-to-image, image editing, text-to-video,
+image-to-video, and video editing. It never retries generation POSTs; only the
+job GET is repeated with a bounded timeout. Get a key at
+[martllm.com](https://martllm.com/signup?ref=agent:grok-imagine-video&next=/dashboard/keys).
+
 ### xAI client examples
 
 These examples reuse `client` from the quick start. See the [skill API reference](references/api_reference.md) for more detail, or the [extended client reference](docs/API_REFERENCE.md) for the additional helpers in `src/`.
@@ -215,7 +247,8 @@ Image and video URLs are **temporary** — download promptly after generation.
 grok-imagine-video/
 ├── scripts/
 │   ├── grok_video_api.py      # Python client library
-│   └── atlas_cloud_grok.py    # Optional Atlas Cloud backend
+│   ├── atlas_cloud_grok.py    # Optional Atlas Cloud backend
+│   └── martllm_grok.py        # Optional MartLLM backend
 ├── references/
 │   └── api_reference.md       # Skill API documentation
 ├── src/
@@ -233,6 +266,7 @@ grok-imagine-video/
 - [`requests`](https://pypi.org/project/requests/) library
 - xAI API key ([console.x.ai](https://console.x.ai/))
 - Atlas Cloud API key (optional, for `AtlasCloudGrokClient`)
+- MartLLM API key (optional, for `MartLLMGrokClient`)
 - [OpenClaw](https://docs.openclaw.ai) (only for chatbot integration)
 
 ## License
